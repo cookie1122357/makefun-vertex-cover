@@ -25,10 +25,14 @@ def tomita(adj, mask):
         best += 1
         cand &= comp[bv]
     bit = BIT
-    def expand(p, depth):
+    buffers = []
+    notcomp = [~c for c in comp]
+    def expand(p, depth, comp=comp, notcomp=notcomp, bit=bit, buffers=buffers):
         nonlocal best
-        verts = []
-        cols = []
+        while len(buffers) <= depth:
+            buffers.append(([0] * 64, [0] * 64))
+        verts, cols = buffers[depth]
+        k = 0
         uncolored = p
         color = 0
         while uncolored:
@@ -37,12 +41,13 @@ def tomita(adj, mask):
             while avail:
                 lsb = avail & -avail
                 v = lsb.bit_length() - 1
-                verts.append(v)
-                cols.append(color)
+                verts[k] = v
+                cols[k] = color
+                k += 1
                 uncolored ^= lsb
                 avail ^= lsb
-                avail &= ~comp[v]
-        for i in range(len(verts) - 1, -1, -1):
+                avail &= notcomp[v]
+        for i in range(k - 1, -1, -1):
             if depth + cols[i] <= best:
                 return
             v = verts[i]
@@ -162,3 +167,4 @@ def main():
 main()
 # min vertex cover = n - max independent set (kernel reductions + Tomita coloring)
 # grind2: degree relabel gated to 4n<=m<=8n, no measured regression
+# grind3: per-depth coloring buffers (order preserved), cold practice +5%
