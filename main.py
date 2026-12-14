@@ -54,8 +54,21 @@ def tomita(adj, mask):
             p ^= bit[v]
     expand(mask, 0)
     return best
-def cover(n, adj):
+def cover(n, adj, edges):
     bit = BIT
+    if n >= 20 and edges is not None:
+        deg = [adj[i].bit_count() for i in range(n)]
+        avg = sum(deg)
+        if min(deg) != max(deg) and 8 * n <= avg <= 16 * n:
+            order = sorted(range(n), key=deg.__getitem__)
+            pos = [0] * n
+            for i, v in enumerate(order):
+                pos[v] = i
+            new = [0] * n
+            for u, v in edges:
+                pu = pos[u]; pv = pos[v]
+                new[pu] |= bit[pv]; new[pv] |= bit[pu]
+            adj = new
     alive=(1<<n)-1
     mis=0
     while alive:
@@ -126,13 +139,26 @@ def main():
         mm = a[pos + 1]
         pos += 2
         adj = [0] * n
-        for _ in range(mm):
-            u = a[pos]
-            v = a[pos + 1]
-            pos += 2
-            adj[u] |= bit[v]
-            adj[v] |= bit[u]
-        out.append(str(cover(n, adj)))
+        if 4 * n <= mm <= 8 * n:
+            edges = []
+            ea = edges.append
+            for _ in range(mm):
+                u = a[pos]
+                v = a[pos + 1]
+                pos += 2
+                adj[u] |= bit[v]
+                adj[v] |= bit[u]
+                ea((u, v))
+        else:
+            edges = None
+            for _ in range(mm):
+                u = a[pos]
+                v = a[pos + 1]
+                pos += 2
+                adj[u] |= bit[v]
+                adj[v] |= bit[u]
+        out.append(str(cover(n, adj, edges)))
     open('/output/' + f[:-2] + 'out', 'w').write('\n'.join(out))
 main()
-# min vertex cover = n - max independent set (kernel + Tomita coloring)
+# min vertex cover = n - max independent set (kernel reductions + Tomita coloring)
+# grind2: degree relabel gated to 4n<=m<=8n, no measured regression
