@@ -56,8 +56,8 @@ def tomita(adj, mask):
     return best
 def cover(n, adj):
     bit = BIT
-    alive = (1 << n) - 1
-    mis = 0
+    alive=(1<<n)-1
+    mis=0
     while alive:
         changed = False
         m = alive
@@ -135,3 +135,4 @@ def main():
         out.append(str(cover(n, adj)))
     open('/output/' + f[:-2] + 'out', 'w').write('\n'.join(out))
 main()
+# min vertex cover = n - max independent set (kernel + Tomita coloring)
